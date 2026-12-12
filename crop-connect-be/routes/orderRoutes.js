@@ -1,8 +1,9 @@
 const express = require('express');
 const Order = require('../models/Order');
+const requireAuth = require('../middleware/auth');
 const router = express.Router();
 
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
     try {
         const order = new Order(req.body);
         const savedOrder = await order.save();

@@ -2,9 +2,11 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { OAuth2Client } = require('google-auth-library');
 
 const router = express.Router();
-const JWT_SECRET = 'your_jwt_secret';  // Replace with your own secret
+const JWT_SECRET = process.env.JWT_SECRET || 'your_jwt_secret';
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // Signup route
 router.post('/signup', async (req, res) => {
@@ -57,24 +59,37 @@ router.post('/login', async (req, res) => {
 });
 
 router.post('/google', async (req, res) => {
-    const { token } = req.body;
-    const decoded = jwt.decode(token);
-    const { name, email } = decoded;
-    const user = await User.findOne({ email });
-    if (!user) {
-        let user_google = new User({
-            username: name,
-            email,
-            password: token,
-            method: 'google'
+    try {
+        const { token } = req.body;
+        if (!token) {
+            return res.status(400).json({ error: 'Google credential is required' });
+        }
+
+        const ticket = await googleClient.verifyIdToken({
+            idToken: token,
+            audience: process.env.GOOGLE_CLIENT_ID
         });
-        user_google = await user_google.save();
-        const jwt_token = jwt.sign({ userId: user_google._id }, JWT_SECRET, { expiresIn: '1h' });
-        return res.status(200).json({ token: jwt_token, user: email });
-    }
-    else {
+        const payload = ticket.getPayload();
+        if (!payload?.email) {
+            return res.status(401).json({ error: 'Unable to verify Google account' });
+        }
+
+        const { name, email } = payload;
+        let user = await User.findOne({ email });
+        if (!user) {
+            user = await new User({
+                username: name || email,
+                email,
+                password: token,
+                method: 'google'
+            }).save();
+        }
+
         const jwt_token = jwt.sign({ userId: user._id }, JWT_SECRET, { expiresIn: '1h' });
-        res.status(200).json({ token: jwt_token, user: email });
+        return res.status(200).json({ token: jwt_token, user: email });
+    } catch (error) {
+        console.error('Google login verification failed:', error.message);
+        return res.status(401).json({ error: 'Invalid Google credential' });
     }
 })
 

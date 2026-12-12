@@ -18,16 +18,16 @@ const Footer = () => {
                 {/* Social Media Icons */}
                 <div className="footer-social">
                     <h4>Follow Us</h4>
-                    <a href="#"><FontAwesomeIcon icon={faFacebook} /></a>
-                    <a href="#"><FontAwesomeIcon icon={faInstagram} /></a>
-                    <a href="#"><FontAwesomeIcon icon={faTwitter} /></a>
-                    <a href="#"><FontAwesomeIcon icon={faLinkedin} /></a>
+                    <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><FontAwesomeIcon icon={faFacebook} /></a>
+                    <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><FontAwesomeIcon icon={faInstagram} /></a>
+                    <a href="https://twitter.com/" target="_blank" rel="noopener noreferrer" aria-label="Twitter"><FontAwesomeIcon icon={faTwitter} /></a>
+                    <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><FontAwesomeIcon icon={faLinkedin} /></a>
                 </div>
 
                 {/* Newsletter Subscription Form */}
                 <div className="footer-newsletter">
                     <h4>Subscribe to our Newsletter</h4>
-                    <form action="#" method="post">
+                    <form onSubmit={(event) => event.preventDefault()}>
                         <input type="email" placeholder="Enter your email" required />
                         <button type="submit">Subscribe</button>
                     </form>
@@ -39,6 +39,7 @@ const Footer = () => {
                         <h4>Our Location</h4>
 
                         <iframe
+                            title="VIT Vellore location"
                             src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d3890.506227445828!2d79.1589!3d12.9716!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1sen!2sin!4v1712299650000!5m2!1sen!2sin"
                             width="100%"
                             height="250"

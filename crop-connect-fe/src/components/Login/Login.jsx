@@ -1,18 +1,18 @@
 import React, { useState, useContext } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Link } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFacebookF, faLinkedinIn } from '@fortawesome/free-brands-svg-icons';
 import './Login.css';
-import { useGoogleLogin, GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { AuthContext } from '../../context/AuthContext';
 import images from '../../Images'
 
 function Login() {
     const { login } = useContext(AuthContext);
     const navigateTo = useNavigate();
+    const location = useLocation();
+    const API = process.env.REACT_APP_API_BASE_URL || 'http://localhost:5000';
     const [isPanelSwitched, setPanelSwitched] = useState(false);
     const [signupData, setSignupData] = useState({ username: '', email: '', password: '', confirmPassword: '' });
     const [loginData, setLoginData] = useState({ email: '', password: '' });
@@ -41,7 +41,7 @@ function Login() {
         }
         try {
             console.log(signupData)
-            const response = await axios.post('http://localhost:5000/api/auth/signup', signupData);
+            const response = await axios.post(`${API}/api/auth/signup`, signupData);
             setErrorMessage('');
             alert(response.data.message);
             switchToSignIn();
@@ -54,11 +54,11 @@ function Login() {
     const handleLoginSubmit = async (e) => {
         e.preventDefault();
         try {
-            const response = await axios.post('http://localhost:5000/api/auth/login', loginData);
+            const response = await axios.post(`${API}/api/auth/login`, loginData);
             localStorage.setItem('token', response.data.token);
             localStorage.setItem('user', response.data.user);
             login();  // Set user as authenticated
-            navigateTo('/');
+            navigateTo(location.state?.from || '/', { replace: true });
         } catch (error) {
             setErrorMessage(error.response?.data?.error || 'Login failed');
         }
@@ -75,7 +75,7 @@ function Login() {
             localStorage.setItem('user', resp.data.user);
             console.log(resp.data.token);
             login();
-            navigateTo('/');
+            navigateTo(location.state?.from || '/', { replace: true });
         }
         catch (error) {
             setErrorMessage(error.response?.data?.error || 'Google login failed');
@@ -119,23 +119,11 @@ function Login() {
                     <div className="form-container sign-up-section">
                         <form onSubmit={handleSignupSubmit}>
                             <h3>Create Account</h3>
-                            <div className="social-icons" style={{ alignItems: "center" }}>
-                                <a href="#" className="social-icon" aria-label="Sign in with Facebook">
-                                    <FontAwesomeIcon icon={faFacebookF} />
-                                </a>
-
-                                <a href="#" className="social-icon" aria-label="Sign in with LinkedIn">
-                                    <FontAwesomeIcon icon={faLinkedinIn} />
-                                </a>
-                            </div>
                             <GoogleOAuthProvider clientId="116503084132-c3o43ssvu22obvl6grptaoj004pfonkq.apps.googleusercontent.com">
                                 <GoogleLogin
                                     text="signup_with"
                                     onSuccess={credentialResponse => {
-                                        console.log("here: ")
-                                        console.log(credentialResponse);
-                                        handleGoogleLogin();
-                                        navigateTo('/');
+                                        handleGoogleLogin(credentialResponse);
                                     }}
                                     onError={() => {
                                         console.log('Login Failed');
@@ -146,10 +134,10 @@ function Login() {
                             <br />
                             <span>or use your account</span>
                             <br />
-                            <input type="text" name="username" placeholder="User Name" value={signupData.username} onChange={handleSignupChange} required />
-                            <input type="email" name="email" placeholder="Email" value={signupData.email} onChange={handleSignupChange} required />
-                            <input type="password" name="password" placeholder="Password" value={signupData.password} onChange={handleSignupChange} required />
-                            <input type="password" name="confirmPassword" placeholder="Confirm Password" value={signupData.confirmPassword} onChange={handleSignupChange} required />
+                            <input type="text" name="username" placeholder="User Name" value={signupData.username} onChange={handleSignupChange} autoComplete="name" required />
+                            <input type="email" name="email" placeholder="Email" value={signupData.email} onChange={handleSignupChange} autoComplete="email" required />
+                            <input type="password" name="password" placeholder="Password" value={signupData.password} onChange={handleSignupChange} autoComplete="new-password" required />
+                            <input type="password" name="confirmPassword" placeholder="Confirm Password" value={signupData.confirmPassword} onChange={handleSignupChange} autoComplete="new-password" required />
                             <input type="hidden" name="method" value="form" />
                             <button type="submit">Sign Up</button>
                             {errorMessage && <p className="error">{errorMessage}</p>}
@@ -159,22 +147,10 @@ function Login() {
                     <div className="form-container sign-in-section">
                         <form onSubmit={handleLoginSubmit}>
                             <h3>Sign In</h3>
-                            <div className="social-icons" style={{ alignItems: "center" }}>
-                                <a href="#" className="social-icon" aria-label="Sign in with Facebook">
-                                    <FontAwesomeIcon icon={faFacebookF} />
-                                </a>
-
-                                <a href="#" className="social-icon" aria-label="Sign in with LinkedIn">
-                                    <FontAwesomeIcon icon={faLinkedinIn} />
-                                </a>
-                            </div>
                             <GoogleOAuthProvider clientId="116503084132-c3o43ssvu22obvl6grptaoj004pfonkq.apps.googleusercontent.com">
                                 <GoogleLogin
                                     onSuccess={credentialResponse => {
-                                        console.log("here: ")
-                                        console.log(credentialResponse);
                                         handleGoogleLogin(credentialResponse);
-                                        navigateTo('/');
                                     }}
                                     onError={() => {
                                         console.log('Login Failed');
@@ -185,8 +161,8 @@ function Login() {
                             <br />
                             <span>or use your account</span>
                             <br />
-                            <input type="email" name="email" placeholder="Email" value={loginData.email} onChange={handleLoginChange} required />
-                            <input type="password" name="password" placeholder="Password" value={loginData.password} onChange={handleLoginChange} required />
+                            <input type="email" name="email" placeholder="Email" value={loginData.email} onChange={handleLoginChange} autoComplete="email" required />
+                            <input type="password" name="password" placeholder="Password" value={loginData.password} onChange={handleLoginChange} autoComplete="current-password" required />
                             <button type="submit">Sign In</button>
                             {errorMessage && <p className="error">{errorMessage}</p>}
                         </form>

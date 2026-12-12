@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useContext } from 'react';
+import React, { useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CartContext } from '../../context/CartContext'; // Make sure this path is correct
 import '@fortawesome/fontawesome-free/css/all.min.css';
 
 const ConfirmationModal = ({ visible, onClose, orderNumber}) => {
     const navigate = useNavigate();
-    const { cartItems, clearCart } = useContext(CartContext); // Get clearCart function from CartContext
+    const { clearCart } = useContext(CartContext); // Get clearCart function from CartContext
 
     // Function to format date as DD MMM YYYY (e.g., 15 Jun 2023)
     const formatDate = (date) => {

@@ -6,6 +6,8 @@ Users can browse seeds, fertilizers, and farming tools; manage a cart; create an
 
 **Project type:** React | Node.js | Express | MongoDB | FastAPI | E-Commerce | Agricultural Technology
 
+**Live demo:** [https://crop-connect-v1-git-main-crop-connects-projects.vercel.app/](https://crop-connect-v1-git-main-crop-connects-projects.vercel.app/)
+
 ---
 
 ## 1. Overview
@@ -138,21 +140,45 @@ The main objectives of Crop Connect are:
 
 ## 5. Screenshots & Demo
 
-The project does not currently include a hosted demo URL or committed screenshots.
+**Live demo:** [https://crop-connect-v1-git-main-crop-connects-projects.vercel.app/](https://crop-connect-v1-git-main-crop-connects-projects.vercel.app/)
 
-Expected major UI areas are:
+The screenshots below show the implemented home, catalog, and checkout flows.
 
-- Home page with hero section and product categories.
-- Product-category pages.
-- Product-detail page.
-- Shopping-cart modal.
-- Authentication form.
-- Checkout address, payment, and review sections.
-- Three-day weather forecast.
-- Plant-disease image detector.
-- Floating agriculture chatbot.
+### Home page
 
-Screenshots can be added later under a `docs/screenshots/` directory.
+The landing page presents the Crop Connect brand, main navigation, cart controls, user controls, and the primary farming-services call to action.
+
+![Crop Connect home page with a farming hero image](docs/screenshots/01-home-hero.png)
+
+### Product categories and best sellers
+
+The home page groups the catalog into seeds, chemicals/fertilizers, and farming tools. It also highlights the best-seller collection.
+
+![Crop Connect product categories and best sellers](docs/screenshots/02-product-categories.png)
+
+### Seeds catalog
+
+The seeds page displays the available seed products with descriptions, prices, and add-to-cart actions.
+
+![Crop Connect seeds catalog](docs/screenshots/03-seeds-catalog.png)
+
+### Shipping and order summary
+
+The first checkout step collects the delivery address and displays a live order summary with quantity, price, subtotal, delivery charge, and total amount.
+
+![Crop Connect shipping information and order summary](docs/screenshots/04-checkout-shipping.png)
+
+### Order review
+
+The review step summarizes the selected products, payment method, estimated delivery date, and total amount before confirmation.
+
+![Crop Connect order review](docs/screenshots/05-order-review.png)
+
+### Order confirmation
+
+After confirming the order, Crop Connect displays the order number, order date, estimated delivery date, and a continue-shopping action.
+
+![Crop Connect order confirmation](docs/screenshots/06-order-confirmed.png)
 
 ---
 
@@ -235,6 +261,14 @@ Screenshots can be added later under a `docs/screenshots/` directory.
 ```text
 crop-connect-v1/
 ├── README.md
+├── docs/
+│   └── screenshots/
+│       ├── 01-home-hero.png
+│       ├── 02-product-categories.png
+│       ├── 03-seeds-catalog.png
+│       ├── 04-checkout-shipping.png
+│       ├── 05-order-review.png
+│       └── 06-order-confirmed.png
 ├── crop-connect-fe/
 │   ├── public/
 │   ├── src/

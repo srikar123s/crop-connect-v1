@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const twilio = require('twilio');
+const requireAuth = require('../middleware/auth');
 
 // Twilio credentials
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
@@ -11,7 +12,7 @@ const client = twilio(accountSid, authToken);
 const fromWhatsAppNumber = '+12544544109';
 
 // Endpoint to send WhatsApp message
-router.post('/send-whatsapp', async (req, res) => {
+router.post('/send-whatsapp', requireAuth, async (req, res) => {
     try {
         console.log(req.body);
         const { phoneNumber, orderId, orderDate, deliveryDate, orderItems } = req.body;
