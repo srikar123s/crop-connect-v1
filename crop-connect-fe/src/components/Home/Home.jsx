@@ -5,7 +5,7 @@ import './styles.css';
 import CartModal from '../commons/CartModal';
 import images from '../../Images'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faShoppingCart, faUser, faTrash, faShoppingBag,faLeaf } from '@fortawesome/free-solid-svg-icons';
+import { faShoppingCart, faUser, faLeaf } from '@fortawesome/free-solid-svg-icons';
 import axios from 'axios';
 import Footer from '../commons/Footer';
 import { Link } from 'react-router-dom';
@@ -15,7 +15,7 @@ import { faCloudSun } from '@fortawesome/free-solid-svg-icons';
 
 const Home = () => {
     const navigate = useNavigate();
-    const { cartItems, addToCart, changeQuantity, removeItem, clearCart } = useContext(CartContext);
+    const { cartItems, addToCart } = useContext(CartContext);
     const [modalVisible, setModalVisible] = useState(false);
     const [bestSellers, setBestSellers] = useState([]);
     const [isVisible, setIsVisible] = useState(false);
@@ -88,12 +88,12 @@ const Home = () => {
                         </nav>
 
                         <div className="icon d-flex align-items-center">
-                            <a href="#" onClick={toggleModal} className="position-relative me-3" >
+                            <button type="button" onClick={toggleModal} className="btn position-relative me-3" aria-label="Open shopping cart">
                                 <FontAwesomeIcon icon={faShoppingCart} id='cart-btn' style={{ cursor: 'pointer' }} />
                                 <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
                                     {cartItems.reduce((acc, item) => acc + item.quantity, 0)}
                                 </span>
-                            </a>
+                            </button>
                             <CartModal
                                 visible={modalVisible}
                                 onClose={toggleModal}
@@ -213,7 +213,7 @@ const Home = () => {
                     <div className="row justify-content-center">
                         <div className="col-md-4">
                             <div className="testimonial-box shadow p-4 mb-4">
-                                <img src={images['av']} alt="Customer Photo" className="rounded-circle mb-3" width="80" height="80" />
+                                <img src={images['av']} alt="Customer avatar" className="rounded-circle mb-3" width="80" height="80" />
                                 <p className="testimonial-text">"Great quality seeds! My crops have been healthier!"</p>
                                 <span className="testimonial-rating">★★★★★</span>
                                 <p className="testimonial-name mt-2">- Srikar Y</p>
@@ -221,7 +221,7 @@ const Home = () => {
                         </div>
                         <div className="col-md-4">
                             <div className="testimonial-box shadow p-4 mb-4">
-                                <img src={images['av']} alt="Customer Photo" className="rounded-circle mb-3" width="80" height="80" />
+                                <img src={images['av']} alt="Customer avatar" className="rounded-circle mb-3" width="80" height="80" />
                                 <p className="testimonial-text">"Fast shipping and excellent customer service."</p>
                                 <span className="testimonial-rating">★★★★☆</span>
                                 <p className="testimonial-name mt-2">- Sagar Reddy</p>
@@ -229,7 +229,7 @@ const Home = () => {
                         </div>
                         <div className="col-md-4">
                             <div className="testimonial-box shadow p-4 mb-4">
-                                <img src={images['av']} alt="Customer Photo" className="rounded-circle mb-3" width="80" height="80" />
+                                <img src={images['av']} alt="Customer avatar" className="rounded-circle mb-3" width="80" height="80" />
                                 <p className="testimonial-text">"Affordable tools that get the job done!"</p>
                                 <span className="testimonial-rating">★★★★★</span>
                                 <p className="testimonial-name mt-2">- Sravan P</p>
