@@ -4,7 +4,15 @@ import React, { createContext, useState, useEffect } from 'react';
 export const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-    const [cartItems, setCartItems] = useState(JSON.parse(localStorage.getItem('cart')) || []);
+    const [cartItems, setCartItems] = useState(() => {
+        try {
+            const storedCart = JSON.parse(localStorage.getItem('cart'));
+            return Array.isArray(storedCart) ? storedCart : [];
+        } catch (error) {
+            localStorage.removeItem('cart');
+            return [];
+        }
+    });
 
     // Save cart to localStorage whenever cartItems changes
     useEffect(() => {

@@ -66,6 +66,18 @@
     border: 1px solid #e2a2a2;
 }
 
+.error-message {
+    grid-column: 1 / -1;
+    margin: -10px 0 12px;
+    color: #b42318;
+    font-size: 13px;
+}
+
+.checkout-form input.is-invalid,
+.checkout-form select.is-invalid {
+    border-color: #b42318;
+}
+
 .checkout-form button,
 #confirm-order,
 .use-payment {

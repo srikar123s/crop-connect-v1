@@ -11,9 +11,14 @@ import { faShoppingCart, faTrash } from '@fortawesome/free-solid-svg-icons';
 import ConfirmationModal from './ConfirmationModal';
 import axios from 'axios';
 
+const EMPTY_CART = [];
+
 function Check() {
     const navigate = useNavigate();
-    const { cartItems, changeQuantity, removeItem } = useContext(CartContext);
+    const cartContext = useContext(CartContext);
+    const cartItems = Array.isArray(cartContext?.cartItems) ? cartContext.cartItems : EMPTY_CART;
+    const changeQuantity = cartContext?.changeQuantity || (() => {});
+    const removeItem = cartContext?.removeItem || (() => {});
     const [modalVisible, setModalVisible] = useState(false);
     const [showCheckoutLayout, setShowCheckoutLayout] = useState(true);
     const [showPaymentMethods, setShowPaymentMethods] = useState(false);
@@ -22,6 +27,7 @@ function Check() {
     const [orderNumber, setOrderNumber] = useState('');
     const [deliveryDate, setDeliveryDate] = useState(new Date()); // Initialize as Date object
     const [checkoutError, setCheckoutError] = useState('');
+    const [fieldErrors, setFieldErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
@@ -52,6 +58,12 @@ function Check() {
             ...prevData,
             [id]: value,
         }));
+        if (fieldErrors[id]) {
+            setFieldErrors((prevErrors) => ({
+                ...prevErrors,
+                [id]: ''
+            }));
+        }
 
         // Trigger autocomplete for address
         if (id === "address" && value.length >= 3) {
@@ -65,9 +77,10 @@ function Check() {
         try {
             const response = await fetch(url);
             const data = await response.json();
-            setSuggestions(data.items);
+            setSuggestions(Array.isArray(data?.items) ? data.items : []);
         } catch (error) {
             console.error("Error fetching address suggestions:", error);
+            setSuggestions([]);
         }
     };
 
@@ -114,101 +127,31 @@ function Check() {
     }, [cartItems, navigate]);
 
     function validateForm() {
-        let isValid = true;
-        let firstInvalid = null;
+        const errors = {};
+        if (!formData.name.trim()) errors.name = 'Name is required';
+        if (!/^[0-9]{10}$/.test(formData.mobile)) errors.mobile = 'Please enter a valid 10-digit mobile number';
+        if (!/^[0-9]{6}$/.test(formData.pincode)) errors.pincode = 'Please enter a valid 6-digit pincode';
+        if (!formData.address.trim()) errors.address = 'Address is required';
+        if (!formData.area.trim()) errors.area = 'Area is required';
+        if (!formData.town.trim()) errors.town = 'Town/City is required';
+        if (!formData.state.trim()) errors.state = 'State is required';
 
-        const name = document.getElementById('name');
-        if (name.value.trim() === '') {
-            showError(name, 'Name is required');
-            isValid = false;
-            firstInvalid ||= name;
-        } else {
-            clearError(name);
-        }
+        setFieldErrors(errors);
+        const firstInvalidId = ['name', 'mobile', 'pincode', 'address', 'area', 'town', 'state'].find((id) => errors[id]);
 
-        const mobile = document.getElementById('mobile');
-        if (!/^[0-9]{10}$/.test(mobile.value)) {
-            showError(mobile, 'Please enter a valid 10-digit mobile number');
-            isValid = false;
-            firstInvalid ||= mobile;
-        } else {
-            clearError(mobile);
-        }
-
-        const pincode = document.getElementById('pincode');
-        if (!/^[0-9]{6}$/.test(pincode.value)) {
-            showError(pincode, 'Please enter a valid 6-digit pincode');
-            isValid = false;
-            firstInvalid ||= pincode;
-        } else {
-            clearError(pincode);
-        }
-
-        const address = document.getElementById('address');
-        if (address.value.trim() === '') {
-            showError(address, 'Address is required');
-            isValid = false;
-            firstInvalid ||= address;
-        } else {
-            clearError(address);
-        }
-
-        const area = document.getElementById('area');
-        if (area.value.trim() === '') {
-            showError(area, 'Area is required');
-            isValid = false;
-            firstInvalid ||= area;
-        } else {
-            clearError(area);
-        }
-
-        const town = document.getElementById('town');
-        if (town.value.trim() === '') {
-            showError(town, 'Town is required');
-            isValid = false;
-            firstInvalid ||= town;
-        } else {
-            clearError(town);
-        }
-
-        const state = document.getElementById('state');
-        if (state.value.trim() === '') {
-            showError(state, 'State is required');
-            isValid = false;
-            firstInvalid ||= state;
-        } else {
-            clearError(state);
-        }
-
-        if (!isValid && firstInvalid) {
+        if (firstInvalidId) {
             setCheckoutError('Please complete the highlighted shipping fields.');
-            firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            firstInvalid.focus();
+            window.requestAnimationFrame(() => {
+                const firstInvalid = document.getElementById(firstInvalidId);
+                firstInvalid?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstInvalid?.focus();
+            });
+            return false;
         } else {
             setCheckoutError('');
+            setFieldErrors({});
+            return true;
         }
-        return isValid;
-    }
-
-    function showError(input, message) {
-        const formControl = input.parentElement;
-        const errorElement = formControl.querySelector('.error-message') || document.createElement('div');
-        errorElement.className = 'error-message';
-        errorElement.innerText = message;
-        if (!formControl.querySelector('.error-message')) {
-            formControl.appendChild(errorElement);
-        }
-        input.className = 'form-control is-invalid';
-    }
-
-    // Function to clear error messages
-    function clearError(input) {
-        const formControl = input.parentElement;
-        const errorElement = formControl.querySelector('.error-message');
-        if (errorElement) {
-            formControl.removeChild(errorElement);
-        }
-        input.className = 'form-control';
     }
 
     const scrollToTop = () => {
@@ -341,7 +284,7 @@ function Check() {
                     {showCheckoutLayout && <div className="checkout-layout">
                         <div className="checkout-form">
                             <h2>Shipping Information</h2>
-                            <form id="checkout-form" onSubmit={(e) => e.preventDefault()}>
+                            <form id="checkout-form" onSubmit={(e) => { e.preventDefault(); proceedToPayment(); }} noValidate>
                                 <label htmlFor="country">Country/Region</label>
                                 <select id="country" name="country" required autoComplete="country">
                                     <option value="India">India</option>
@@ -357,6 +300,7 @@ function Check() {
                                     autoComplete="name"
                                     required
                                 />
+                                {fieldErrors.name && <div className="error-message">{fieldErrors.name}</div>}
 
                                 <label htmlFor="mobile">Mobile Number</label>
                                 <input
@@ -370,6 +314,7 @@ function Check() {
                                     name="tel"
                                     autoComplete="tel"
                                 />
+                                {fieldErrors.mobile && <div className="error-message">{fieldErrors.mobile}</div>}
 
                                 <label htmlFor="pincode">Pincode</label>
                                 <input
@@ -382,18 +327,21 @@ function Check() {
                                     name="postal-code"
                                     autoComplete="postal-code"
                                 />
+                                {fieldErrors.pincode && <div className="error-message">{fieldErrors.pincode}</div>}
 
                                 <label htmlFor="address">Flat, House no., Building, Company, Apartment</label>
                                 <input
                                     type="text"
                                     id="address"
+                                    name="address"
                                     value={formData.address}
                                     onChange={handleInputChange}
                                     autoComplete="street-address"
                                     required
                                 />
+                                {fieldErrors.address && <div className="error-message">{fieldErrors.address}</div>}
                                 {/* Display Suggestions */}
-                                {suggestions.length > 0 && (
+                                {Array.isArray(suggestions) && suggestions.length > 0 && (
                                     <ul>
                                         {suggestions.map((item, index) => (
                                             <li key={index} onClick={() => handleSuggestionClick(item.address)}>
@@ -407,11 +355,13 @@ function Check() {
                                 <input
                                     type="text"
                                     id="area"
+                                    name="address-level3"
                                     value={formData.area}
                                     onChange={handleInputChange}
                                     autoComplete="address-level3"
                                     required
                                 />
+                                {fieldErrors.area && <div className="error-message">{fieldErrors.area}</div>}
 
                                 <label htmlFor="landmark">Landmark</label>
                                 <input
@@ -427,23 +377,29 @@ function Check() {
                                 <input
                                     type="text"
                                     id="town"
+                                    name="address-level2"
                                     value={formData.town}
                                     onChange={handleInputChange}
                                     autoComplete="address-level2"
                                     required
                                 />
+                                {fieldErrors.town && <div className="error-message">{fieldErrors.town}</div>}
 
                                 <label htmlFor="state">State</label>
-                                <select id="state" name="state" value={formData.state} onChange={handleInputChange} autoComplete="address-level1" required>
-                                    <option value="" disabled>Choose a state</option>
-                                    <option value="Andhra Pradesh">Andhra Pradesh</option>
-                                    <option value="Maharashtra">Maharashtra</option>
-                                    <option value="Karnataka">Karnataka</option>
-                                    <option value="Tamil Nadu">Tamil Nadu</option>
-                                </select>
+                                <input
+                                    type="text"
+                                    id="state"
+                                    name="state"
+                                    value={formData.state}
+                                    onChange={handleInputChange}
+                                    autoComplete="address-level1"
+                                    placeholder="State"
+                                    required
+                                />
+                                {fieldErrors.state && <div className="error-message">{fieldErrors.state}</div>}
 
                                 {checkoutError && <div className="checkout-error" role="alert">{checkoutError}</div>}
-                                <button type="button" id="proceed-button" onClick={proceedToPayment}>
+                                <button type="submit" id="proceed-button">
                                     Proceed to Payment
                                 </button>
                             </form>

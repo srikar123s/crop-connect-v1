@@ -46,7 +46,7 @@ const AddressForm = ({ formData, handleInputChange, suggestions, handleSuggestio
         onChange={handleInputChange}
         required
       />
-      {suggestions.length > 0 && (
+      {Array.isArray(suggestions) && suggestions.length > 0 && (
         <ul>
           {suggestions.map((item, index) => (
             <li key={index} onClick={() => handleSuggestionClick(item.address)}>

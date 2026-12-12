@@ -11,7 +11,11 @@ import { AuthContext } from '../../context/AuthContext';
 const CartModal = ({ visible, onClose }) => {
     const navigate =  useNavigate();
     const {authenticated} = useContext(AuthContext)
-    const { cartItems, changeQuantity, removeItem, clearCart } = useContext(CartContext);
+    const cartContext = useContext(CartContext);
+    const cartItems = Array.isArray(cartContext?.cartItems) ? cartContext.cartItems : [];
+    const changeQuantity = cartContext?.changeQuantity || (() => {});
+    const removeItem = cartContext?.removeItem || (() => {});
+    const clearCart = cartContext?.clearCart || (() => {});
 
     const getItemPrice = (item) => {
         if (typeof item?.price === 'number') return item.price;
