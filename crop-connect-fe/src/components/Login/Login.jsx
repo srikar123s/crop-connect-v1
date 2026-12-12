@@ -16,7 +16,7 @@ function Login() {
     const [isPanelSwitched, setPanelSwitched] = useState(false);
     const [signupData, setSignupData] = useState({ username: '', email: '', password: '', confirmPassword: '' });
     const [loginData, setLoginData] = useState({ email: '', password: '' });
-    const [errorMessage, setErrorMessage] = useState('');
+    const [errorMessage, setErrorMessage] = useState(() => location.state?.message || '');
 
     // Switch between sign-in and sign-up panels
     const switchToSignUp = () => setPanelSwitched(true);
@@ -40,7 +40,6 @@ function Login() {
             return;
         }
         try {
-            console.log(signupData)
             const response = await axios.post(`${API}/api/auth/signup`, signupData);
             setErrorMessage('');
             alert(response.data.message);
@@ -67,13 +66,12 @@ function Login() {
     const handleGoogleLogin = async (gtoken) => {
         try {
             const resp = await axios.post(
-                `${process.env.REACT_APP_API_BASE_URL}/api/auth/google`,
+                `${API}/api/auth/google`,
                 { token: gtoken?.credential }
             );
 
             localStorage.setItem('token', resp.data.token);
             localStorage.setItem('user', resp.data.user);
-            console.log(resp.data.token);
             login();
             navigateTo(location.state?.from || '/', { replace: true });
         }

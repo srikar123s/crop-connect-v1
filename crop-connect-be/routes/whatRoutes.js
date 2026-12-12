@@ -1,38 +1,43 @@
 const express = require('express');
 const router = express.Router();
-const twilio = require('twilio');
-const requireAuth = require('../middleware/auth');
-
-// Twilio credentials
-const accountSid = process.env.TWILIO_ACCOUNT_SID;
-const authToken = process.env.TWILIO_AUTH_TOKEN;
-const client = twilio(accountSid, authToken);
-
-// WhatsApp Number (Twilio WhatsApp sandbox number or purchased number)
-const fromWhatsAppNumber = '+12544544109';
+const Order = require('../models/Order');
+const {
+    sendOrderNotification,
+    retryPendingNotifications
+} = require('../services/whatsappNotifications');
 
 // Endpoint to send WhatsApp message
-router.post('/send-whatsapp', requireAuth, async (req, res) => {
+router.post('/send-whatsapp', async (req, res) => {
     try {
-        console.log(req.body);
-        const { phoneNumber, orderId, orderDate, deliveryDate, orderItems } = req.body;
+        const { orderId } = req.body;
+        const order = orderId
+            ? await Order.findOne({ orderId })
+            : null;
 
-        // Construct the order items list
-        let itemsList = orderItems.map(item => `${item.name} - ${item.quantity} x ${item.price}`).join('\n');
-        // Construct the message body
-       // const messageBody = `\nOrder conformation from Crop Connect\nOrder ID: ${orderId}\nOrder Date: ${orderDate}\nExpected Delivery Date: ${deliveryDate}\n\nItems:\n${itemsList}\n\nThank you for your purchase!`;
-       const messageBody = `\nOrder conformation from Crop Connect\n\nExpected Delivery Date: ${deliveryDate}\nItems:\n${itemsList}\nThank you for your purchase!`;
-        // Sending message
-        const message = await client.messages.create({
-            body: messageBody,
-            from: fromWhatsAppNumber,
-            to: `+91${phoneNumber}`
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Order not found' });
+        }
+
+        const result = await sendOrderNotification(order);
+        res.status(result.success ? 200 : 202).json({
+            success: result.success,
+            message: result.success ? 'Message sent' : 'Message queued for retry',
+            notificationStatus: order.notificationStatus,
+            sid: result.sid
         });
-
-        res.status(200).json({ success: true, message: 'message sent', sid: message.sid });
     } catch (error) {
-        console.error('Error sending  message:', error);
-        res.status(500).json({ success: false, message: 'Failed to send WhatsApp message', error: error.message });
+        console.error('Error processing WhatsApp notification:', error);
+        res.status(500).json({ success: false, message: 'Failed to process WhatsApp notification' });
+    }
+});
+
+router.post('/retry-pending', async (req, res) => {
+    try {
+        const result = await retryPendingNotifications();
+        res.status(200).json({ success: true, ...result });
+    } catch (error) {
+        console.error('Error retrying pending WhatsApp notifications:', error);
+        res.status(500).json({ success: false, message: 'Failed to retry pending notifications' });
     }
 });
 

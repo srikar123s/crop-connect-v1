@@ -1,14 +1,11 @@
 const express = require('express');
-const dotenv = require('dotenv');
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const cors = require('cors');
-const connectDB = require('./config/db');
 const productRoutes = require('./routes/productRoutes');
 const userRoutes =  require('./routes/auth');
 const orderRoutes = require('./routes/orderRoutes');
 const whatRoutes = require('./routes/whatRoutes');
-
-dotenv.config();
-connectDB();
 
 const app = express();
 app.use(cors());

@@ -365,7 +365,7 @@ http://localhost:3000
 ```powershell
 cd crop-connect-be
 npm install
-node server.js
+npm start
 ```
 
 The Express server normally runs at:
@@ -373,6 +373,8 @@ The Express server normally runs at:
 ```text
 http://localhost:5000
 ```
+
+Wait for `MongoDB connected` and `Server running on port 5000` before using the frontend. If the browser reports `ERR_CONNECTION_REFUSED` on port 5000, check the backend terminal for a startup error. Verify that `http://localhost:5000/api/products/` returns the catalog before retrying checkout.
 
 ### Chatbot API
 
@@ -398,7 +400,7 @@ TWILIO_AUTH_TOKEN=your_twilio_auth_token
 GROQ_API_KEY=your_groq_api_key
 ```
 
-Create an environment variable for the frontend:
+Set `REACT_APP_API_BASE_URL` in `crop-connect-fe/.env`. The checked-in setting uses the hosted API. To run against your local backend, use the setting below and restart the frontend:
 
 ```dotenv
 REACT_APP_API_BASE_URL=http://localhost:5000
@@ -429,7 +431,7 @@ For a typical local flow:
 
 ```text
 Terminal 1: MongoDB/Atlas connection
-Terminal 2: cd crop-connect-be && node server.js
+Terminal 2: cd crop-connect-be && npm start
 Terminal 3: cd crop-connect-fe && npm start
 Terminal 4: cd crop-connect-be/uploads && uvicorn chat:app --port 8000
 ```
@@ -597,7 +599,7 @@ The cart calculates quantity-adjusted totals and an optional delivery fee.
 
 Checkout validates the delivery fields and mobile/pincode formats.
 
-Address suggestions are requested from HERE after at least three address characters are entered.
+Customers enter the delivery address directly in the shipping form.
 
 The backend creates an order and Twilio sends a WhatsApp notification.
 

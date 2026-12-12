@@ -52,7 +52,7 @@ const ConfirmationModal = ({ visible, onClose, orderNumber}) => {
                                 </div>
                                 <div className="col-md-6 text-start">
                                     <h5 className="mb-3">Delivery Information:</h5>
-                                    <p>You will receive an message confirmation with  details shortly.</p>
+                                    <p>Your order is confirmed. WhatsApp confirmation will be retried automatically if the messaging service is temporarily unavailable.</p>
                                 </div>
                             </div>
                         </div>

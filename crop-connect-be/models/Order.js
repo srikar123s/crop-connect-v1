@@ -7,6 +7,16 @@ const orderSchema = new mongoose.Schema({
     deliveryDate: {type:String, required:true},
     orderStatus: {type:String, required:true},
     orderItems: {type:Array, required:true},
+    phoneNumber: { type: String, required: false },
+    notificationStatus: {
+        type: String,
+        enum: ['not_required', 'pending', 'sent', 'failed'],
+        default: 'pending'
+    },
+    notificationAttempts: { type: Number, default: 0 },
+    notificationLastAttemptAt: { type: Date, required: false },
+    notificationSentAt: { type: Date, required: false },
+    notificationLastError: { type: String, required: false }
 
 });
 

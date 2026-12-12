@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { Link } from 'react-router-dom';
 import { CartContext } from '../../context/CartContext';
+import { AuthContext } from '../../context/AuthContext';
 import images from '../../Images';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faShoppingCart, faTrash } from '@fortawesome/free-solid-svg-icons';
@@ -16,6 +17,7 @@ const EMPTY_CART = [];
 function Check() {
     const navigate = useNavigate();
     const cartContext = useContext(CartContext);
+    const { logout } = useContext(AuthContext);
     const cartItems = Array.isArray(cartContext?.cartItems) ? cartContext.cartItems : EMPTY_CART;
     const changeQuantity = cartContext?.changeQuantity || (() => {});
     const removeItem = cartContext?.removeItem || (() => {});
@@ -46,10 +48,13 @@ function Check() {
         const match = typeof item?.price === 'string' ? item.price.match(/₹([\d,]+(?:\.\d+)?)/) : null;
         return match ? Number(match[1].replace(/,/g, '')) : 0;
     };
+    const normalizeMobileNumber = (value) => {
+        const digits = String(value || '').replace(/\D/g, '');
+        return digits.startsWith('91') && digits.length === 12
+            ? digits.slice(2)
+            : digits;
+    };
 
-
-    const [suggestions, setSuggestions] = useState([]);
-    const apiKey = "whPX3G7QEWtqSJqH4DQWTmM3_PgZk7aRR39hIH1GyIc";
 
     // Handle input change for form fields
     const handleInputChange = (e) => {
@@ -65,39 +70,7 @@ function Check() {
             }));
         }
 
-        // Trigger autocomplete for address
-        if (id === "address" && value.length >= 3) {
-            fetchSuggestions(value);
-        }
     };
-
-    // Fetch suggestions from HERE Autocomplete API
-    const fetchSuggestions = async (query) => {
-        const url = `https://autocomplete.search.hereapi.com/v1/autocomplete?q=${encodeURIComponent(query)}&apiKey=${apiKey}`;
-        try {
-            const response = await fetch(url);
-            const data = await response.json();
-            setSuggestions(Array.isArray(data?.items) ? data.items : []);
-        } catch (error) {
-            console.error("Error fetching address suggestions:", error);
-            setSuggestions([]);
-        }
-    };
-
-    // Handle selection of address suggestion
-    const handleSuggestionClick = (address) => {
-        setFormData({
-            ...formData,
-            address: address.street || "",
-            area: address.street  || "",
-            town: address.city || "",
-            state: address.state || "",
-            pincode: address.postalCode || "",
-        });
-        setSuggestions([]); // Clear suggestions after selection
-    };
-
-  
 
 
 
@@ -119,9 +92,8 @@ function Check() {
     const deliveryCharge = totalAmount >= 1000 || cartItems.length < 1 ? 0 : 50;
     useEffect(() => {
         if (cartItems.length <= 0) {
-            navigate('/');
-        }
-        if (!localStorage.getItem('token')) {
+            navigate('/', { replace: true });
+        } else if (!localStorage.getItem('token')) {
             navigate('/login', { replace: true, state: { from: '/check' } });
         }
     }, [cartItems, navigate]);
@@ -129,7 +101,9 @@ function Check() {
     function validateForm() {
         const errors = {};
         if (!formData.name.trim()) errors.name = 'Name is required';
-        if (!/^[0-9]{10}$/.test(formData.mobile)) errors.mobile = 'Please enter a valid 10-digit mobile number';
+        if (!/^[0-9]{10}$/.test(normalizeMobileNumber(formData.mobile))) {
+            errors.mobile = 'Please enter a valid 10-digit mobile number';
+        }
         if (!/^[0-9]{6}$/.test(formData.pincode)) errors.pincode = 'Please enter a valid 6-digit pincode';
         if (!formData.address.trim()) errors.address = 'Address is required';
         if (!formData.area.trim()) errors.area = 'Area is required';
@@ -190,6 +164,24 @@ function Check() {
     // Send the order details to the backend to save order and send WhatsApp message
     const handleOrder = async () => {
         if (isSubmitting) return;
+        const token = localStorage.getItem('token');
+        const signInAgain = () => {
+            if (localStorage.getItem('token') !== token) {
+                setCheckoutError('Your sign-in changed. Please try placing your order again.');
+                return;
+            }
+
+            logout();
+            navigate('/login', {
+                replace: true,
+                state: { from: '/check', message: 'Please sign in again to place your order.' },
+            });
+        };
+        if (!token) {
+            signInAgain();
+            return;
+        }
+
         setCheckoutError('');
         setIsSubmitting(true);
 
@@ -202,14 +194,7 @@ function Check() {
         setOrderNumber(newOrderNumber);
 
         // Get the user's phone number from the form input (Assuming there's an input field for phone number)
-        const userPhoneNumber = formData.mobile; // Make sure there's a phoneNumber input field
-
-        // Prepare the list of items (cartItems is assumed to be an array of objects with name, price, and quantity)
-        const orderItems = cartItems.map(item => ({
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price
-        }));
+        const userPhoneNumber = normalizeMobileNumber(formData.mobile);
 
         const order = {
             "email": localStorage.getItem('user'),
@@ -217,25 +202,22 @@ function Check() {
             "orderDate": new Date(),
             "deliveryDate": deliveryDate.toDateString(),
             "orderItems": cartItems,
-            "orderStatus": "confirmed"
+            "orderStatus": "confirmed",
+            "phoneNumber": userPhoneNumber
         }
-        const headers = {
-            Authorization: `Bearer ${localStorage.getItem('token')}`
-        };
-
         try {
-            await axios.post(`${API}/api/orders/`, order, { headers });
-            await axios.post(`${API}/api/twilio/send-whatsapp`, {
-                phoneNumber: userPhoneNumber,
-                orderId: newOrderNumber,
-                orderDate: new Date().toDateString(),
-                deliveryDate: deliveryDate.toDateString(),
-                orderItems: orderItems
-            }, { headers });
+            await axios.post(`${API}/api/orders/`, order, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
             setModalVisible(true);
         } catch (error) {
-            console.error('Error placing order:', error);
-            setCheckoutError(error.response?.data?.message || 'Could not place the order. Please try again.');
+            if (error.response?.status === 401) {
+                signInAgain();
+            } else if (error.code === 'ERR_NETWORK') {
+                setCheckoutError('Could not reach the Crop Connect server. Try again when it is available.');
+            } else {
+                setCheckoutError(error.response?.data?.message || 'Could not place the order. Please try again.');
+            }
         } finally {
             setIsSubmitting(false);
         }
@@ -274,7 +256,7 @@ function Check() {
             </header>
 
             <main>
-                <div class="pcontainer">
+                <div className="pcontainer">
                     <div className="checkout-progress">
                         <div className={`step ${showCheckoutLayout ? 'active' : ''}`}>1. Shipping Info</div>
                         <div className={`step ${showPaymentMethods ? 'active' : ''}`}>2. Payment</div>
@@ -309,8 +291,7 @@ function Check() {
                                     value={formData.mobile}
                                     onChange={handleInputChange}
                                     required
-                                    placeholder="10-digit number"
-                                    pattern="[0-9]{10}"
+                                    placeholder="+91 10-digit number"
                                     name="tel"
                                     autoComplete="tel"
                                 />
@@ -340,17 +321,6 @@ function Check() {
                                     required
                                 />
                                 {fieldErrors.address && <div className="error-message">{fieldErrors.address}</div>}
-                                {/* Display Suggestions */}
-                                {Array.isArray(suggestions) && suggestions.length > 0 && (
-                                    <ul>
-                                        {suggestions.map((item, index) => (
-                                            <li key={index} onClick={() => handleSuggestionClick(item.address)}>
-                                                {item.address.label}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-
                                 <label htmlFor="area">Area, Street, Sector, Village</label>
                                 <input
                                     type="text"
@@ -405,7 +375,7 @@ function Check() {
                             </form>
                         </div>
 
-                        <div class="order-summary">
+                        <div className="order-summary">
                             <h2>Order Summary</h2>
                             <table>
                                 <thead>
@@ -417,7 +387,7 @@ function Check() {
                                         <th></th>
                                     </tr>
                                 </thead>
-                                <tbody id="cart-items"></tbody>
+                                <tbody id="cart-items">
                                 {
                                     cartItems.map((item) => (
                                         <tr key={item._id}>
@@ -466,6 +436,7 @@ function Check() {
                                     <td><strong>Total Amount :</strong></td>
                                     <td id="final-amount"><strong>₹{totalAmount + deliveryCharge}</strong></td>
                                 </tr>
+                                </tbody>
                             </table>
                         </div>
                     </div>}
@@ -473,18 +444,18 @@ function Check() {
                     {showPaymentMethods && <div className="payment-methods" id="payment-methods" style={{ display: 'block' }}>
                         <h2> Payment Method</h2>
 
-                        <div class="payment-method">
+                        <div className="payment-method">
                             <input type="radio" id="credit-debit" name="payment" value="credit-debit" onChange={handlePaymentSelection} />
-                            <label for="credit-debit">Credit or debit card <br />
+                            <label htmlFor="credit-debit">Credit or debit card <br />
                                 <img src={images['visa']} alt="Visa" width="30" />
                                 <img src={images['master']} alt="MasterCard" width="30" />
                                 <img src={images['rupay']} alt="RuPay" width="30" />
                             </label>
                         </div>
                         <br />
-                        <div class="payment-method">
+                        <div className="payment-method">
                             <input type="radio" id="net-banking" name="payment" value="net-banking" onChange={handlePaymentSelection} />
-                            <label for="net-banking">Net Banking <br />
+                            <label htmlFor="net-banking">Net Banking <br />
                                 <img src={images['ic']} alt="ICICI Bank" width="30" />
                                 <img src={images['hd']} alt="HDFC Bank" width="30" />
                                 <img src={images['ax']} alt="Axis Bank" width="30" />
@@ -492,18 +463,18 @@ function Check() {
                             </label>
                         </div>
                         <br />
-                        <div class="payment-method">
+                        <div className="payment-method">
                             <input type="radio" id="wallet" name="payment" value="wallet" onChange={handlePaymentSelection} />
-                            <label for="wallet">Wallet <br />
+                            <label htmlFor="wallet">Wallet <br />
                                 <img src={images['pap']} alt="Paytm" width="30" />
                                 <img src={images['pp']} alt="PhonePe" width="30" />
                                 <img src={images['gp']} alt="Google Pay" width="30" />
                             </label>
                         </div>
                         <br />
-                        <div class="payment-method">
+                        <div className="payment-method">
                             <input type="radio" id="cod" name="payment" value="cod" onChange={handlePaymentSelection} />
-                            <label for="net-banking">Cash On Delivery <br />
+                            <label htmlFor="cod">Cash On Delivery <br />
                                 <img src={images['cod']} alt="cod" width="30" />
 
                             </label>
@@ -515,7 +486,7 @@ function Check() {
 
                     {showReviewSection && <div className="review-section" id="review-section" style={{ display: 'block' }}>
                         <h2>Review Your Order</h2>
-                        <div class="order-summary">
+                        <div className="order-summary">
                             <h3>Order Summary</h3>
                             <table>
                                 <thead>
@@ -526,7 +497,7 @@ function Check() {
                                         <th>Total</th>
                                     </tr>
                                 </thead>
-                                <tbody id="order-summary-items"></tbody>
+                                <tbody id="order-summary-items">
                                 {
                                     cartItems.map((item) => (
                                         <tr key={item._id}>
@@ -554,6 +525,7 @@ function Check() {
                                         </tr>
                                     ))
                                 }
+                                </tbody>
                             </table>
                             <h5>Payment Method:<strong> {selectedPaymentMethod}</strong></h5>
                             <h5>Delivery Date: <strong id="delivery-date">{deliveryDate.toDateString()}</strong></h5>
@@ -569,7 +541,7 @@ function Check() {
 
                     </div>}
 
-                    <div class="customer-support">
+                    <div className="customer-support">
                         <div id="support-text">Need help? Contact our customer support team.</div>
                         <button id="support-btn" onClick={() => {
                                     navigate('/#contact');
