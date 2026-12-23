@@ -30,6 +30,7 @@ app.add_middleware(
 
 VALIDATION_PROMPT = "You are an intelligent assistant. Analyze the input question carefully. Respond with 'Yes' if the input is agriculture-related, and 'No' otherwise."
 RESPONSE_PROMPT = "You are an agriculture expert. Provide a concise and accurate answer to the following agriculture-related question:"
+GROQ_MODEL = "qwen/qwen3.8-27b"
 
 class Question(BaseModel):
     text: str
@@ -37,7 +38,7 @@ class Question(BaseModel):
 def validate_input(input_text):
     try:
         response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": VALIDATION_PROMPT},
@@ -53,7 +54,7 @@ def validate_input(input_text):
 def get_agriculture_response(input_text):
     try:
         response = client.chat.completions.create(
-            model="llama-3.1-8b-instant",
+            model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": "You are a helpful assistant."},
                 {"role": "user", "content": RESPONSE_PROMPT},
